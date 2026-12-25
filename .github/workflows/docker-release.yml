@@ -26,9 +26,13 @@ jobs:
     steps:
       - name: Get latest upstream unbound release
         id: upstream
+        env:
+          # Unauthenticated API calls share the runner IP's rate limit and fail randomly.
+          GH_TOKEN: ${{ github.token }}
         run: |
-          LATEST=$(curl -s https://api.github.com/repos/NLnetLabs/unbound/tags?per_page=100 \
-            | jq -r '.[].name | select(test("^release-[0-9]+\\.[0-9]+\\.[0-9]+$")) | sub("^release-"; "")' \
+          set -o pipefail
+          LATEST=$(gh api 'repos/NLnetLabs/unbound/tags?per_page=100' \
+            --jq '.[].name | select(test("^release-[0-9]+\\.[0-9]+\\.[0-9]+$")) | sub("^release-"; "")' \
             | sort -t. -k1,1n -k2,2n -k3,3n \
             | tail -n1)
           if [ -z "$LATEST" ]; then
